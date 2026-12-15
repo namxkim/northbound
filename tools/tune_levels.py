@@ -17,13 +17,15 @@ Optional: a list of levels to tune, like  w2_l3 w2_l4
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(TOOLS)
-GODOT = r"C:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe"
+# Godot 4.7: the GODOT environment variable if set, else `godot` on the PATH, else the macOS app.
+GODOT = os.environ.get("GODOT") or shutil.which("godot") or "/Applications/Godot.app/Contents/MacOS/Godot"
 WORLDS, LEVELS_PER_WORLD = 7, 5
 ALL_LEVELS = [f"w{w}_l{l}" for w in range(1, WORLDS + 1) for l in range(1, LEVELS_PER_WORLD + 1)]
 SLOWEST = 0.5

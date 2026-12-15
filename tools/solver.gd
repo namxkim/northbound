@@ -12,7 +12,7 @@ extends SceneTree
 ## section is easy.
 ##
 ## Run from the project folder:
-##   Godot_console.exe --headless --path . -s tools/solver.gd -- level=res://levels/level_02.tscn
+##   godot --headless --path . -s tools/solver.gd -- level=res://levels/level_02.tscn
 ## Options: margin=0.12 (meters added to every hazard), starts=6 (start times tried)
 
 const PLAYER_RADIUS := 0.21  # The player's hurtbox.
