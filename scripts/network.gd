@@ -365,7 +365,7 @@ func _on_connected_to_server() -> void:
 
 func _on_connection_failed() -> void:
 	_go_offline.call_deferred()
-	connection_failed.emit("Couldn't connect. Check the address and that the host is waiting in the lobby.")
+	connection_failed.emit("Couldn't connect. Check the address and that the host's game is open.")
 
 
 func _on_server_disconnected() -> void:
