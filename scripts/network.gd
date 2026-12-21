@@ -116,13 +116,21 @@ func host_game(player_name: String, bind_ip := "*") -> Error:
 
 
 ## Connects to a host. The address can include a port, like "192.168.1.20:24680".
+## IPv6 addresses have colons of their own, so a port after one needs brackets:
+## "[fe80::1]:24680".
 func join_game(address: String, player_name: String) -> Error:
 	_go_offline()
 	var host := address.strip_edges()
-	var port := PORT
-	if host.contains(":"):
-		port = host.get_slice(":", 1).to_int()
+	var port_text := ""
+	if host.begins_with("["):
+		port_text = host.get_slice("]", 1).trim_prefix(":")
+		host = host.get_slice("]", 0).trim_prefix("[")
+	elif host.count(":") == 1:
+		port_text = host.get_slice(":", 1)
 		host = host.get_slice(":", 0)
+	var port := PORT if port_text.is_empty() else port_text.to_int()
+	if port < 1 or port > 65535:
+		return ERR_INVALID_PARAMETER
 	if host.is_empty():
 		host = "127.0.0.1"
 	var peer := ENetMultiplayerPeer.new()
