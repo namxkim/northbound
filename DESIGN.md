@@ -10,7 +10,7 @@ The game's title is **Northbound Together**. The project folder and GitHub repos
 - Chasers (enemies that follow players) were tried and removed. The code is still in `scripts/chaser.gd` and `scenes/chaser.tscn` but no level uses them.
 - Touching an enemy kills you.
 - **Edges are off limits** so players can't just hug a side wall to the finish. Invisible barriers stop players 2.4 m short of each side wall (x = ±8.6) along the whole level, and a low curb on the ground marks where they start. Hazards still cross the full width. Zigzag gaps end at the barrier, pendulum posts sit inside the side walls, and cover obstacles stay within 7.5 m of the middle. (An earlier version had lanes of rollers running down both edges instead; they were removed because they looked bad and cost frame rate.)
-- Each level has a start, a checkpoint after every second section (2 or 3 in all) and a finish at the north end. Levels are 285-430 m long.
+- Each level has a start, a checkpoint after every second section (5 to 7 in all) and a finish at the north end. Levels are 285-430 m long.
 
 ## Worlds and levels
 7 worlds of 5 levels, named 1-1 to 7-5 (35 levels). Levels unlock in order across worlds (1-5 unlocks 2-1). Progress is saved on each player's computer (`user://progress.cfg`). Play Solo shows a grid of worlds and levels; in co-op the host picks from the levels they've unlocked. A win counts for every player who had that level unlocked, so winning a friend's later level doesn't skip anyone ahead. Every level is open when the game runs from the Godot editor, for play-testing (`UNLOCK_ALL_IN_EDITOR` in `scripts/levels.gd`). After a win, Enter replays and N goes to the next level (solo or host).
@@ -27,7 +27,7 @@ The game's title is **Northbound Together**. The project folder and GitHub repos
 
 Difficulty starts high and ramps up: x-1 levels are already demanding, x-5 levels are hardest, and later worlds are harder overall. Two things grow together:
 - **How busy:** each section's hazard count scales from 0.85 (1-1) to 1.41 (7-5).
-- **Length:** 12 sections in x-1 and x-2, 14 in x-3 and x-4, 16 in x-5, with a checkpoint every two sections (5 to 7 checkpoints).
+- **Length:** 12 sections in x-1 and x-2, 14 in x-3 and x-4, 16 in x-5.
 
 All hazards currently run at their base speed. The levels have **not** been checked by the solver since they got longer and busier, so a stretch could turn out unfair or impossible; if one does, `tools/tune_levels.py` can tune just that level (for example `w3_l4`), or its recipe can be adjusted in the generator. When tuning, x-1 levels need a way through with 0.4 m around every hazard (down to 0.35 m in x-4 and x-5), with speeds capped from 1.0x in 1-1 up to 1.4x.
 
@@ -55,7 +55,7 @@ Players and enemies are small (about 60% of the original size) so more hazards f
 - **Co-op:** while a round is going on, the host has to press R (restart) or Esc (leave) twice, because either one ends it for everyone.
 - **Co-op:** the first player across the finish wins the round for the whole team.
 - The host's game makes every team decision (checkpoints, win, loss) and tells everyone, so all the games agree even when two things happen at once.
-- Levels need checkpoints spread along the way, since they're the only way to bring teammates back. Every level has two or three.
+- Levels need checkpoints spread along the way, since they're the only way to bring teammates back. Every level has 5 to 7.
 
 ## Build plan
 1. Single-player core: movement, camera, terrain, enemy patterns, death, checkpoint, finish. **(done)**
