@@ -9,6 +9,8 @@ extends Node
 
 ## The player list changed (someone joined or left).
 signal players_changed
+## Host only: someone joined during a round. They play from the next one.
+signal player_waiting(player_name: String)
 ## Joining didn't work. The reason is ready to show to the player.
 signal connection_failed(reason: String)
 ## Everyone has loaded the level and the round clock has started.
@@ -48,12 +50,17 @@ var players := {}
 var online := false
 ## True once everyone has loaded the level and the round has started.
 var round_active := false
+## True for a player who joined during a round, until the next one starts.
+var waiting_for_round := false
 ## A message for the main menu to show after leaving a game.
 var last_message := ""
 
 var _local_name := "Player"
 var _level_path := FIRST_LEVEL
 var _ready_peers := {}
+# Host only:
+var _in_game := false  # The team has left the lobby.
+var _waiting := {}  # Players who joined during a round, like `players`.
 var _clock_ping_timer := 0.0
 
 
@@ -95,7 +102,7 @@ func change_level(level_path: String) -> void:
 		round_active = false
 		get_tree().change_scene_to_file(level_path)
 	elif is_host():
-		_start_game.rpc(level_path)
+		_send_everyone_to(level_path)
 
 
 ## Starts hosting. bind_ip "*" accepts players from other computers;
@@ -150,11 +157,8 @@ func cancel_join() -> void:
 
 ## Host only: sends everyone into the level.
 func start_game(level_path := FIRST_LEVEL) -> void:
-	if not is_host():
-		return
-	# Nobody can join in the middle of a round.
-	multiplayer.multiplayer_peer.refuse_new_connections = true
-	_start_game.rpc(level_path)
+	if is_host():
+		_send_everyone_to(level_path)
 
 
 ## Solo, or the host in an online game: restarts the round for everyone.
@@ -163,7 +167,7 @@ func restart_round() -> void:
 		round_active = false
 		get_tree().reload_current_scene()
 	elif is_host():
-		_start_game.rpc(_level_path)
+		_send_everyone_to(_level_path)
 
 
 ## Leaves the game (or stops hosting) and goes back to the main menu.
@@ -236,8 +240,15 @@ func _register(player_name: String) -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
-	players[id] = {"name": _clean_name(player_name), "character": _free_character()}
-	_set_players.rpc(players)
+	var info := {"name": _clean_name(player_name), "character": _free_character()}
+	if _in_game:
+		# Nobody can join in the middle of a round, so they get the next one.
+		_waiting[id] = info
+		_wait_for_round.rpc_id(id, players)
+		player_waiting.emit(info["name"])
+	else:
+		players[id] = info
+		_set_players.rpc(players)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -246,8 +257,16 @@ func _set_players(new_players: Dictionary) -> void:
 	players_changed.emit()
 
 
-@rpc("authority", "call_local", "reliable")
-func _start_game(level_path: String) -> void:
+@rpc("authority", "reliable")
+func _wait_for_round(current_players: Dictionary) -> void:
+	waiting_for_round = true
+	_set_players(current_players)
+
+
+@rpc("authority", "reliable")
+func _start_game(level_path: String, round_players: Dictionary) -> void:
+	players = round_players
+	waiting_for_round = false
 	_level_path = level_path
 	round_active = false
 	_ready_peers.clear()
@@ -262,6 +281,8 @@ func _peer_ready() -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _begin_round() -> void:
+	if waiting_for_round:
+		return
 	GameClock.reset()
 	round_active = true
 	_clock_ping_timer = 0.0
@@ -334,12 +355,26 @@ func _on_peer_disconnected(id: int) -> void:
 	if not multiplayer.is_server():
 		return
 	_ready_peers.erase(id)
+	_waiting.erase(id)
 	if players.erase(id):
 		_set_players.rpc(players)
 	_check_all_ready()
 
 
 # --- Helpers --------------------------------------------------------------
+
+
+## Host only: sends everyone into a level, with anyone who was waiting for the
+## next round. Only players on the list are told. A computer that has connected
+## but hasn't sent its name yet would load a level without a player in it.
+func _send_everyone_to(level_path: String) -> void:
+	_in_game = true
+	players.merge(_waiting)
+	_waiting.clear()
+	for id in players:
+		if id != 1:
+			_start_game.rpc_id(id, level_path, players)
+	_start_game(level_path, players)
 
 
 func _mark_ready(id: int) -> void:
@@ -358,7 +393,7 @@ func _check_all_ready() -> void:
 
 func _free_character() -> int:
 	var used := {}
-	for info in players.values():
+	for info in players.values() + _waiting.values():
 		used[info["character"]] = true
 	for index in CHARACTERS.size():
 		if not used.has(index):
@@ -377,5 +412,8 @@ func _go_offline() -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	online = false
 	round_active = false
+	waiting_for_round = false
 	players = {}
 	_ready_peers.clear()
+	_in_game = false
+	_waiting.clear()

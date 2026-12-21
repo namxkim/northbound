@@ -132,6 +132,8 @@ func _refresh_lobby() -> void:
 		_start_button.text = "Start Game (%d/%d players)" % [ids.size(), Network.MAX_PLAYERS]
 		if first_time:
 			_fill_level_choices()
+	elif Network.waiting_for_round:
+		_status.text = "They're already playing. You'll join in when the next round starts."
 	else:
 		_status.text = "Waiting for the host to pick a level and start..."
 

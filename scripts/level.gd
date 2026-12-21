@@ -75,6 +75,7 @@ func _ready() -> void:
 
 	Network.round_begun.connect(_on_round_begun)
 	Network.players_changed.connect(_on_players_changed)
+	Network.player_waiting.connect(_on_player_waiting)
 	Network.player_state_received.connect(_on_player_state)
 	Network.player_event_received.connect(_on_player_event)
 	Network.team_request_received.connect(_handle_team_request)
@@ -198,6 +199,11 @@ func _on_players_changed() -> void:
 		_respawn_alone()
 	if Network.decides_for_team():
 		_check_everyone_down()
+
+
+## Host only: someone joined during the round.
+func _on_player_waiting(who: String) -> void:
+	_show("%s is here! They'll play when the next round starts." % who, 3.0)
 
 
 # --- This computer's player -----------------------------------------------
