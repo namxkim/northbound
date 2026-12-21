@@ -143,6 +143,11 @@ func join_game(address: String, player_name: String) -> Error:
 	return OK
 
 
+## Gives up on joining before the host has answered.
+func cancel_join() -> void:
+	_go_offline()
+
+
 ## Host only: sends everyone into the level.
 func start_game(level_path := FIRST_LEVEL) -> void:
 	if not is_host():

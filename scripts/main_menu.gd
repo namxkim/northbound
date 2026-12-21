@@ -1,12 +1,14 @@
 extends Control
 
 ## The title screen: play solo, host a game, or join one. Play Solo opens the
-## level list. After hosting or joining it shows the lobby, where the host
-## picks the level and starts the round.
+## level list. Joining can be cancelled until the host answers. After hosting or
+## joining it shows the lobby, where the host picks the level and starts the
+## round.
 
 @onready var _name_edit: LineEdit = %NameEdit
 @onready var _address_edit: LineEdit = %AddressEdit
 @onready var _choices: Control = %Choices
+@onready var _connecting: Control = %Connecting
 @onready var _level_picker: Control = %LevelPicker
 @onready var _level_buttons: Control = %LevelButtons
 @onready var _lobby: Control = %Lobby
@@ -21,6 +23,7 @@ func _ready() -> void:
 	%SoloButton.pressed.connect(_on_solo_pressed)
 	%HostButton.pressed.connect(_on_host_pressed)
 	%JoinButton.pressed.connect(_on_join_pressed)
+	%CancelButton.pressed.connect(_on_cancel_pressed)
 	%StartButton.pressed.connect(_on_start_pressed)
 	%LeaveButton.pressed.connect(_on_leave_pressed)
 	%BackButton.pressed.connect(_on_back_pressed)
@@ -80,10 +83,16 @@ func _on_join_pressed() -> void:
 	var address := _address_edit.text.strip_edges()
 	var error := Network.join_game(address, _name_edit.text)
 	if error != OK:
-		_status.text = "Couldn't start connecting (error %d)." % error
+		_status.text = "Couldn't start connecting. Check the address and try again."
 		return
 	_status.text = "Connecting to %s..." % (address if address else "127.0.0.1")
-	_choices.visible = false
+	_show_screen(_connecting)
+
+
+func _on_cancel_pressed() -> void:
+	Network.cancel_join()
+	_status.text = ""
+	_show_screen(_choices)
 
 
 func _on_start_pressed() -> void:
@@ -138,9 +147,9 @@ func _fill_level_choices() -> void:
 
 
 func _show_screen(screen: Control) -> void:
-	for each in [_choices, _level_picker, _lobby]:
+	for each in [_choices, _connecting, _level_picker, _lobby]:
 		each.visible = each == screen
-	_name_edit.editable = screen != _lobby
+	_name_edit.editable = screen == _choices or screen == _level_picker
 
 
 ## This computer's addresses on the local network, for friends to type in.
