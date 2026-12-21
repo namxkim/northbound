@@ -6,15 +6,15 @@ extends Node
 ## unlock in order: winning a level unlocks the next one, and the last level
 ## of a world unlocks the first level of the next world. Progress is saved on
 ## this computer. In co-op the host picks the level, so the host's progress
-## decides what the team can play; everyone who wins also unlocks the next
-## level for themselves.
+## decides what the team can play. A win counts for everyone who had that level
+## unlocked: winning a friend's later level doesn't skip you ahead.
 
 const WORLDS: Array[String] = ["Forest", "City", "Dungeon", "Graveyard", "Space Station", "Pirate Beach", "Snow"]
 const LEVELS_PER_WORLD := 5
 const SAVE_PATH := "user://progress.cfg"
-## Opens every level in the menus (for play-testing). Winning still saves
-## real progress, so turning this off goes back to normal unlocking.
-const UNLOCK_ALL := true
+## Opens every level in the menus when the game runs from the Godot editor, for
+## play-testing. An exported game always unlocks levels one by one.
+const UNLOCK_ALL_IN_EDITOR := true
 
 ## Every level in order: {"name": "1-1", "world": "Forest", "path": ...}.
 var LIST: Array[Dictionary] = []
@@ -41,7 +41,7 @@ func _ready() -> void:
 
 
 func is_unlocked(index: int) -> bool:
-	return UNLOCK_ALL or index < unlocked
+	return index < unlocked or (UNLOCK_ALL_IN_EDITOR and OS.has_feature("editor"))
 
 
 ## "1-1  Forest", for menus.
@@ -64,12 +64,13 @@ func next_path(path: String) -> String:
 	return LIST[index + 1]["path"]
 
 
-## Unlocks the level after this one and saves.
+## Unlocks the level after this one and saves. Only winning the furthest level
+## this player has unlocked does that. A later one (a friend's in co-op, or one
+## opened for play-testing) would unlock every level before it too.
 func mark_won(path: String) -> void:
-	var index := index_of(path)
-	if index == -1 or index + 2 <= unlocked:
+	if index_of(path) != unlocked - 1 or unlocked == LIST.size():
 		return
-	unlocked = mini(index + 2, LIST.size())
+	unlocked += 1
 	if not saving:
 		return
 	var file := ConfigFile.new()

@@ -13,7 +13,7 @@ The game's title is **Northbound Together**. The project folder and GitHub repos
 - Each level has a start, a checkpoint after every second section (2 or 3 in all) and a finish at the north end. Levels are 285-430 m long.
 
 ## Worlds and levels
-7 worlds of 5 levels, named 1-1 to 7-5 (35 levels). Levels unlock in order across worlds (1-5 unlocks 2-1). Progress is saved on each player's computer (`user://progress.cfg`). Play Solo shows a grid of worlds and levels; in co-op the host picks from the levels they've unlocked. After a win, Enter replays and N goes to the next level (solo or host).
+7 worlds of 5 levels, named 1-1 to 7-5 (35 levels). Levels unlock in order across worlds (1-5 unlocks 2-1). Progress is saved on each player's computer (`user://progress.cfg`). Play Solo shows a grid of worlds and levels; in co-op the host picks from the levels they've unlocked. A win counts for every player who had that level unlocked, so winning a friend's later level doesn't skip anyone ahead. Every level is open when the game runs from the Godot editor, for play-testing (`UNLOCK_ALL_IN_EDITOR` in `scripts/levels.gd`). After a win, Enter replays and N goes to the next level (solo or host).
 
 | World | Enemies and hazards | |
 |---|---|---|

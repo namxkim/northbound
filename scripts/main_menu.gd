@@ -127,13 +127,14 @@ func _refresh_lobby() -> void:
 		_status.text = "Waiting for the host to pick a level and start..."
 
 
-## The host can pick any level they have unlocked. The newest is picked first.
+## The host can pick any level they have unlocked. The furthest one they've
+## reached is picked first.
 func _fill_level_choices() -> void:
 	_lobby_level.clear()
 	for i in Levels.LIST.size():
 		if Levels.is_unlocked(i):
 			_lobby_level.add_item(Levels.label(i), i)
-	_lobby_level.select(_lobby_level.item_count - 1)
+	_lobby_level.select(_lobby_level.get_item_index(Levels.unlocked - 1))
 
 
 func _show_screen(screen: Control) -> void:
