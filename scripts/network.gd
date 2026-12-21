@@ -29,6 +29,9 @@ signal chaser_states_received(positions: PackedVector3Array)
 
 const PORT := 24680
 const MAX_PLAYERS := 8
+## Seconds players get to load a level, once the host has, before the round
+## starts without them.
+const LOAD_TIME_LIMIT := 30.0
 const MAIN_MENU := "res://scenes/main_menu.tscn"
 const FIRST_LEVEL := "res://levels/w1_l1.tscn"
 ## One look per player slot, so up to 8 players all look different.
@@ -61,6 +64,7 @@ var _ready_peers := {}
 # Host only:
 var _in_game := false  # The team has left the lobby.
 var _waiting := {}  # Players who joined during a round, like `players`.
+var _load_time_left := 0.0
 var _clock_ping_timer := 0.0
 
 
@@ -223,6 +227,10 @@ func send_chaser_states(positions: PackedVector3Array) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_host() and not round_active and _ready_peers.has(1):
+		_load_time_left -= delta
+		if _load_time_left <= 0.0:
+			_drop_slow_players()
 	# Players who joined ask the host for its clock once a second.
 	if online and round_active and not multiplayer.is_server():
 		_clock_ping_timer -= delta
@@ -271,6 +279,11 @@ func _start_game(level_path: String, round_players: Dictionary) -> void:
 	round_active = false
 	_ready_peers.clear()
 	get_tree().change_scene_to_file(level_path)
+
+
+@rpc("authority", "reliable")
+func _dropped(reason: String) -> void:
+	leave.call_deferred(reason)
 
 
 @rpc("any_peer", "reliable")
@@ -369,12 +382,24 @@ func _on_peer_disconnected(id: int) -> void:
 ## but hasn't sent its name yet would load a level without a player in it.
 func _send_everyone_to(level_path: String) -> void:
 	_in_game = true
+	_load_time_left = LOAD_TIME_LIMIT
 	players.merge(_waiting)
 	_waiting.clear()
 	for id in players:
 		if id != 1:
 			_start_game.rpc_id(id, level_path, players)
 	_start_game(level_path, players)
+
+
+## Host only: gives up on anyone who still hasn't loaded the level, so one
+## stuck computer can't keep the rest waiting.
+func _drop_slow_players() -> void:
+	for id in players.keys():
+		if id != 1 and not _ready_peers.has(id):
+			players.erase(id)
+			_dropped.rpc_id(id, "Your level took too long to load, so the round started without you. Join again to play the next one.")
+	_set_players.rpc(players)
+	_check_all_ready()
 
 
 func _mark_ready(id: int) -> void:
