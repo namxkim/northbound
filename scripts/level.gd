@@ -33,12 +33,17 @@ var _round_over := false
 var _won := false
 var _watched_id := -1  # teammate the camera follows while dead (co-op)
 var _message_id := 0
+var _first_press := ""  # What the host pressed once and has to press again.
+var _first_press_until := 0
 # Only used by the computer that decides for the team (host or solo):
 var _reached := {}  # checkpoint paths the team has reached
 var _dead := {}  # peer ids that are down
 var _chasers: Array[Node] = []
 var _chaser_send_counter := 0
 
+const LOADING_MESSAGE := "Waiting for everyone to load..."
+## Seconds the host has to press R or Esc a second time.
+const PRESS_AGAIN_TIME := 3.0
 const _FOLLOW_CAMERA := preload("res://scripts/follow_camera.gd")
 
 @onready var _start: Marker3D = $Start
@@ -89,7 +94,7 @@ func _ready() -> void:
 		_help.text = "WASD / arrow keys: move     Esc: leave"
 
 	if Network.online:
-		_show("Waiting for everyone to load...")
+		_show(LOADING_MESSAGE)
 	Network.level_loaded()
 
 
@@ -116,10 +121,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("restart"):
 		if Network.online and not Network.is_host():
 			_show("Only the host can restart the round.", 1.5)
-		else:
+		elif not is_coop() or _round_over \
+				or _pressed_twice("restart", "Press R again to restart the round for everyone."):
 			restart_round()
 	elif event.is_action_pressed("ui_cancel"):
-		Network.leave()
+		if not is_coop() or _round_over or not Network.is_host() \
+				or _pressed_twice("leave", "Press Esc again to stop hosting. Everyone will leave the game."):
+			Network.leave()
 	elif event.is_action_pressed("next_level") and _won and _can_choose_level():
 		var next := Levels.next_path(scene_file_path)
 		if next:
@@ -132,6 +140,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func restart_round() -> void:
 	Network.restart_round()
+
+
+## In co-op the host's R and Esc end the round for the whole team, so they need
+## pressing twice while it's going on. The first press shows `message`.
+func _pressed_twice(what: String, message: String) -> bool:
+	var now := Time.get_ticks_msec()
+	if what == _first_press and now <= _first_press_until:
+		return true
+	_first_press = what
+	_first_press_until = now + roundi(PRESS_AGAIN_TIME * 1000)
+	_show(message, PRESS_AGAIN_TIME)
+	return false
 
 
 ## Co-op rules apply when more than one player is in the round.
@@ -497,4 +517,4 @@ func _show(text: String, duration := 0.0) -> void:
 
 func _clear_message(id: int) -> void:
 	if id == _message_id:
-		_status.text = ""
+		_status.text = "" if Network.round_active else LOADING_MESSAGE

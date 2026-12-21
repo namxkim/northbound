@@ -52,6 +52,7 @@ Players and enemies are small (about 60% of the original size) so more hazards f
 - **Co-op** (two or more players): a player who is hit stays down and watches a teammate who's still alive (A / D switches who).
 - **Co-op:** when a living player reaches a checkpoint the team hasn't reached yet, every dead player comes back there. Walking back to an old checkpoint does nothing.
 - **Co-op:** if everyone is down, the round is lost. The host restarts it from the start of the level.
+- **Co-op:** while a round is going on, the host has to press R (restart) or Esc (leave) twice, because either one ends it for everyone.
 - **Co-op:** the first player across the finish wins the round for the whole team.
 - The host's game makes every team decision (checkpoints, win, loss) and tells everyone, so all the games agree even when two things happen at once.
 - Levels need checkpoints spread along the way, since they're the only way to bring teammates back. Every level has two or three.
