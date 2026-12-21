@@ -241,6 +241,12 @@ func _physics_process(delta: float) -> void:
 
 # --- Messages -------------------------------------------------------------
 # Functions marked @rpc run on other computers when called with .rpc().
+#
+# What players send during a round is ignored until the round has begun. It can
+# still be on its way when the host restarts, and a "finish" from the old round
+# would win the new one. It always arrives before the new round begins, because
+# messages from one computer arrive in order and the round waits for all of
+# them to say they've loaded.
 
 
 @rpc("any_peer", "reliable")
@@ -304,17 +310,19 @@ func _begin_round() -> void:
 
 @rpc("any_peer", "unreliable_ordered")
 func _player_state(state: Array) -> void:
-	player_state_received.emit(multiplayer.get_remote_sender_id(), state)
+	if round_active:
+		player_state_received.emit(multiplayer.get_remote_sender_id(), state)
 
 
 @rpc("any_peer", "reliable")
 func _player_event(kind: String, data: Variant) -> void:
-	player_event_received.emit(multiplayer.get_remote_sender_id(), kind, data)
+	if round_active:
+		player_event_received.emit(multiplayer.get_remote_sender_id(), kind, data)
 
 
 @rpc("any_peer", "reliable")
 func _team_request(kind: String, data: Variant) -> void:
-	if multiplayer.is_server():
+	if multiplayer.is_server() and round_active:
 		team_request_received.emit(multiplayer.get_remote_sender_id(), kind, data)
 
 
