@@ -29,7 +29,7 @@ Difficulty starts high and ramps up: x-1 levels are already demanding, x-5 level
 - **How busy:** each section's hazard count scales from 0.85 (1-1) to 1.41 (7-5).
 - **Length:** 12 sections in x-1 and x-2, 14 in x-3 and x-4, 16 in x-5.
 
-All hazards currently run at their base speed. The levels have **not** been checked by the solver since they got longer and busier, so a stretch could turn out unfair or impossible; if one does, `tools/tune_levels.py` can tune just that level (for example `w3_l4`), or its recipe can be adjusted in the generator. When tuning, x-1 levels need a way through with 0.4 m around every hazard (down to 0.35 m in x-4 and x-5), with speeds capped from 1.0x in 1-1 up to 1.4x.
+Hazards run at their base speed, except in the stretches the solver couldn't beat that way: 2-1's first stretch (0.99 times the speed) and the ones with pendulums in world 3 (0.65 to 0.91 times). With those slowed down, the solver finds a way through every stretch of all 35 levels, with the margins below. After changing a recipe, check the level again with `tools/tune_levels.py --fix` (for example `--fix w3_l4`). When tuning, x-1 levels need a way through with 0.4 m around every hazard (down to 0.35 m in x-4 and x-5), with speeds capped from 1.0x in 1-1 up to 1.4x.
 
 The list lives in `scripts/levels.gd`. To add a level by hand, make a scene with `level.gd` on the root, a `Start` marker, terrain, hazards and Zones, then add it to the list. The camera and on-screen text are added automatically.
 
