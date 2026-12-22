@@ -33,6 +33,7 @@ WORLDS, LEVELS_PER_WORLD = 7, 5
 ALL_LEVELS = [f"w{w}_l{l}" for w in range(1, WORLDS + 1) for l in range(1, LEVELS_PER_WORLD + 1)]
 SLOWEST = 0.5
 ROUNDS = 6
+STARTS = 6  # Start times the solver tries for each stretch.
 PARALLEL = max(2, min(8, (os.cpu_count() or 4) - 2))
 
 
@@ -70,11 +71,11 @@ def count_stretches(level):
         return scene.read().count('parent="Zones"')
 
 
-def solve(level, starts):
+def solve(level):
     """Which of the level's stretches can be beaten, if its spawn spots are safe, and what the solver printed."""
     run = subprocess.run(
         [GODOT, "--headless", "--path", PROJECT, "-s", "tools/solver.gd", "--",
-         f"level=res://levels/{level}.tscn", f"margin={margin_for(level)}", f"starts={starts}"],
+         f"level=res://levels/{level}.tscn", f"margin={margin_for(level)}", f"starts={STARTS}"],
         capture_output=True, text=True)
     beatable = [m.group(1) == m.group(2) for m in re.finditer(r"beatable from (\d+)/(\d+)", run.stdout)]
     if len(beatable) != count_stretches(level):
@@ -82,16 +83,16 @@ def solve(level, starts):
     return beatable, "spawn spots: all safe" in run.stdout, run.stdout
 
 
-def solve_all(levels, starts):
+def solve_all(levels):
     with ThreadPoolExecutor(PARALLEL) as pool:
-        return dict(zip(levels, pool.map(lambda level: solve(level, starts), levels)))
+        return dict(zip(levels, pool.map(solve, levels)))
 
 
 def tune(levels, dials, fix_only):
     generate(dials)  # The level files might not match the dials or the recipes yet.
     low, high = {}, {}
     if fix_only:
-        results = solve_all(levels, starts=6)
+        results = solve_all(levels)
         levels = [level for level in levels if not all(results[level][0])]
         print(f"can't be beaten as they are: {', '.join(levels) or 'none'}", flush=True)
         for level in levels:
@@ -109,8 +110,7 @@ def tune(levels, dials, fix_only):
         for level in levels:
             dials[level] = [round((slow + fast) / 2, 3) for slow, fast in zip(low[level], high[level])]
         generate(dials)
-        # 4 start times while searching (faster); the final check below uses 6.
-        results = solve_all(levels, starts=4)
+        results = solve_all(levels)
         for level in levels:
             for i, ok in enumerate(results[level][0]):
                 (low if ok else high)[level][i] = dials[level][i]
@@ -119,7 +119,7 @@ def tune(levels, dials, fix_only):
     for level in levels:
         dials[level] = low[level]
     generate(dials)
-    results = solve_all(levels, starts=6)
+    results = solve_all(levels)
     print("level  margin  cap   beatable  spawns    stretch speeds")
     problems = 0
     for level in levels:
