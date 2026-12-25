@@ -93,6 +93,9 @@ def tune(levels, dials, fix_only):
     low, high = {}, {}
     if fix_only:
         results = solve_all(levels)
+        # Slowing hazards down can't fix these: they need a change to the level.
+        unsafe = [level for level in levels if not results[level][1]]
+        print(f"spawn spots NOT SAFE: {', '.join(unsafe) or 'none'}", flush=True)
         levels = [level for level in levels if not all(results[level][0])]
         print(f"can't be beaten as they are: {', '.join(levels) or 'none'}", flush=True)
         for level in levels:
